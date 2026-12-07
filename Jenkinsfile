@@ -85,10 +85,11 @@ pipeline {
                           git clone -b main git@github.com:akshayshetty7709-tech/shetty-fashion-world.git
                           cd shetty-fashion-world
                           cp $DEPLOY_DIR/.env .env
-                          docker compose down || true
-                          docker compose up -d
+                          docker compose down --remove-orphans || true
+                          docker compose up -d --build
   
                           for svc in $SERVICES; do
+                              docker tag shetty-fashion-world-$svc $HARBOR/$svc:$TAG
                               docker push $HARBOR/\\$svc:$TAG
                               docker tag  $HARBOR/\\$svc:$TAG $HARBOR/\\$svc:latest
                               docker push $HARBOR/\\$svc:latest
