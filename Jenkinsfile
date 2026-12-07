@@ -7,7 +7,7 @@ pipeline {
         HARBOR             = '13.206.82.243/shetty-fashion-world'   // Harbor project must exist
         TAG                = "${env.BUILD_NUMBER}"                  // unique tag per build; 'latest' is also pushed
         DEPLOY_HOST        = 'ubuntu@13.206.82.243'
-        DEPLOY_DIR         = '/home/ubuntu/shetty-fashion-world'
+        DEPLOY_DIR         = '/home/ubuntu/'
         SERVICES           = 'api-gateway user-service product-service cart-service order-service payment-service'
     }
 
@@ -84,6 +84,7 @@ pipeline {
                           rm -rf shetty-fashion-world                                                                                                                            
                           git clone -b main git@github.com:akshayshetty7709-tech/shetty-fashion-world.git
                           cd shetty-fashion-world
+                          cp $DEPLOY_DIR/.env .env
                           docker compose down || true
                           docker compose up -d
   
