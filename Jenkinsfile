@@ -18,7 +18,7 @@ pipeline {
                     sh '''
                       rm -rf sonar-src
                       GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" \
-                      git clone -b main https://github.com/akshayshetty7709-tech/Backend-sample.git sonar-src
+                      git clone -b main https://github.com/akshayshetty7709-tech/shetty-fashion-world.git sonar-src
                     '''
                 }
             }
@@ -56,7 +56,7 @@ pipeline {
             steps {
                 sshagent(['backend-sample-key']) {
                     withCredentials([
-                        file(credentialsId: 'backend-sample', variable: 'ENV_FILE')
+                        file(credentialsId: 'sfw-env', variable: 'ENV_FILE')
                     ]) {
                         sh '''
                             scp -o StrictHostKeyChecking=no "$ENV_FILE" $DEPLOY_HOST:$DEPLOY_DIR/.env
