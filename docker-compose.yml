@@ -54,7 +54,6 @@ services:
 
   user-service:
     build: ./user-service
-    image: ${HARBOR:-local}/user-service:${TAG:-latest}
     environment:
       <<: *db-env
       PGDATABASE: users_db
@@ -72,7 +71,6 @@ services:
 
   product-service:
     build: ./product-service
-    image: ${HARBOR:-local}/product-service:${TAG:-latest}
     environment:
       <<: *db-env
       PGDATABASE: products_db
@@ -88,7 +86,6 @@ services:
 
   cart-service:
     build: ./cart-service
-    image: ${HARBOR:-local}/cart-service:${TAG:-latest}
     environment:
       <<: *db-env
       PGDATABASE: carts_db
@@ -107,7 +104,6 @@ services:
 
   payment-service:
     build: ./payment-service
-    image: ${HARBOR:-local}/payment-service:${TAG:-latest}
     environment:
       <<: *db-env
       PGDATABASE: payments_db
@@ -123,7 +119,6 @@ services:
 
   order-service:
     build: ./order-service
-    image: ${HARBOR:-local}/order-service:${TAG:-latest}
     environment:
       <<: *db-env
       PGDATABASE: orders_db
