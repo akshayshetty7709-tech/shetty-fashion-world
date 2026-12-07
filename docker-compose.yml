@@ -1,0 +1,153 @@
+# Shetty Fashion World
+# HARBOR and TAG come from the Jenkins pipeline; defaults allow `docker compose up --build` locally.
+# Secrets (POSTGRES_PASSWORD, JWT_SECRET, ADMIN_API_KEY, OTP_DEV_MODE) are read from the .env file next to this file.
+name: shetty-fashion-world
+
+x-db-env: &db-env
+  PGHOST: postgres
+  PGUSER: sfw
+  PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing - add it to the .env file}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sfw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing - add it to the .env file}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sfw -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    image: ${HARBOR:-local}/api-gateway:${TAG:-latest}
+    ports:
+      - "3000:3000"
+    environment:
+      USER_SERVICE_URL: http://user-service:3001
+      ORDER_SERVICE_URL: http://order-service:3002
+      PRODUCT_SERVICE_URL: http://product-service:3003
+      CART_SERVICE_URL: http://cart-service:3004
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing - add it to the .env file}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+    depends_on:
+      - user-service
+      - order-service
+      - product-service
+      - cart-service
+      - payment-service
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  user-service:
+    build: ./user-service
+    image: ${HARBOR:-local}/user-service:${TAG:-latest}
+    environment:
+      <<: *db-env
+      PGDATABASE: users_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing - add it to the .env file}
+      OTP_DEV_MODE: ${OTP_DEV_MODE:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  product-service:
+    build: ./product-service
+    image: ${HARBOR:-local}/product-service:${TAG:-latest}
+    environment:
+      <<: *db-env
+      PGDATABASE: products_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  cart-service:
+    build: ./cart-service
+    image: ${HARBOR:-local}/cart-service:${TAG:-latest}
+    environment:
+      <<: *db-env
+      PGDATABASE: carts_db
+      PRODUCT_SERVICE_URL: http://product-service:3003
+    depends_on:
+      postgres:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3004/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  payment-service:
+    build: ./payment-service
+    image: ${HARBOR:-local}/payment-service:${TAG:-latest}
+    environment:
+      <<: *db-env
+      PGDATABASE: payments_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3005/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  order-service:
+    build: ./order-service
+    image: ${HARBOR:-local}/order-service:${TAG:-latest}
+    environment:
+      <<: *db-env
+      PGDATABASE: orders_db
+      USER_SERVICE_URL: http://user-service:3001
+      PRODUCT_SERVICE_URL: http://product-service:3003
+      CART_SERVICE_URL: http://cart-service:3004
+      PAYMENT_SERVICE_URL: http://payment-service:3005
+    depends_on:
+      postgres:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      cart-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

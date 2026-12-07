@@ -1,0 +1,8 @@
+{
+  "name": "sfw-api-gateway",
+  "version": "1.0.0",
+  "description": "Shetty Fashion World - API gateway",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "express": "^4.19.2" }
+}
