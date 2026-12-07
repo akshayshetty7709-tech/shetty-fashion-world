@@ -4,9 +4,9 @@ pipeline {
     environment {
         SONAR_PROJECT_KEY  = 'shetty-fashion-world'
         SONAR_PROJECT_NAME = 'shetty-fashion-world'
-        HARBOR             = '52.66.201.222/shetty-fashion-world'   // Harbor project must exist
+        HARBOR             = '13.206.82.243/shetty-fashion-world'   // Harbor project must exist
         TAG                = "${env.BUILD_NUMBER}"                  // unique tag per build; 'latest' is also pushed
-        DEPLOY_HOST        = 'ubuntu@52.66.201.222'
+        DEPLOY_HOST        = 'ubuntu@13.206.82.243'
         DEPLOY_DIR         = '/home/ubuntu/Backend'
         SERVICES           = 'api-gateway user-service product-service cart-service order-service payment-service'
     }
@@ -18,7 +18,7 @@ pipeline {
                     sh '''
                       rm -rf sonar-src
                       GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" \
-                      git clone -b adding/Harbor https://github.com/akshayshetty7709-tech/Backend-sample.git sonar-src
+                      git clone -b main https://github.com/akshayshetty7709-tech/Backend-sample.git sonar-src
                     '''
                 }
             }
@@ -52,19 +52,7 @@ pipeline {
             }
         }
 
-        stage('Copy Source to Deploy Server') {
-            steps {
-                sshagent(['backend-sample-key']) {
-                    sh '''
-                      ssh -o StrictHostKeyChecking=no $DEPLOY_HOST "mkdir -p $DEPLOY_DIR"
-                      tar -C sonar-src --exclude=.git --exclude=node_modules -cf - . \
-                        | ssh -o StrictHostKeyChecking=no $DEPLOY_HOST "tar -C $DEPLOY_DIR -xf -"
-                    '''
-                }
-            }
-        }
-
-        stage('Add Environment File') {
+       stage('Add Environment File') {
             steps {
                 sshagent(['backend-sample-key']) {
                     withCredentials([
@@ -79,23 +67,7 @@ pipeline {
             }
         }
 
-        stage('Build Images') {
-            steps {
-                sshagent(['backend-sample-key']) {
-                    // $HARBOR / $TAG / $DEPLOY_* expand here, then are exported on the server
-                    sh '''
-                      ssh -o StrictHostKeyChecking=no $DEPLOY_HOST "
-                        set -e
-                        cd $DEPLOY_DIR
-                        export HARBOR=$HARBOR TAG=$TAG
-                        docker compose build
-                      "
-                    '''
-                }
-            }
-        }
-
-        stage('Push Images to Harbor') {
+        stage('Deploy and Push Images to Harbor') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'harbor-creds',
@@ -105,11 +77,17 @@ pipeline {
                     sshagent(['backend-sample-key']) {
                         sh '''
                           echo "$H_PASS" | ssh -o StrictHostKeyChecking=no $DEPLOY_HOST \
-                            "docker login 52.66.201.222 -u $H_USER --password-stdin"
+                            "docker login 13.206.82.243 -u $H_USER --password-stdin"
 
                           ssh -o StrictHostKeyChecking=no $DEPLOY_HOST "
-                            set -e
-                            for svc in $SERVICES; do
+                          set -e
+                          rm -rf shetty-fashion-world                                                                                                                            
+                          git clone -b main git@github.com:akshayshetty7709-tech/shetty-fashion-world.git
+                          cd shetty-fashion-world
+                          docker compose down || true
+                          docker compose up -d
+  
+                          for svc in $SERVICES; do
                               docker push $HARBOR/\\$svc:$TAG
                               docker tag  $HARBOR/\\$svc:$TAG $HARBOR/\\$svc:latest
                               docker push $HARBOR/\\$svc:latest
@@ -122,21 +100,6 @@ pipeline {
         }
 
         stage('Deploy with Docker Compose') {
-            steps {
-                sshagent(['backend-sample-key']) {
-                    sh '''
-                      ssh -o StrictHostKeyChecking=no $DEPLOY_HOST "
-                        set -e
-                        cd $DEPLOY_DIR
-                        export HARBOR=$HARBOR TAG=$TAG
-                        docker compose down || true
-                        docker compose up -d
-                        docker image prune -f
-                      "
-                    '''
-                }
-            }
-        }
 
         stage('Smoke Test') {
             steps {
