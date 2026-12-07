@@ -111,9 +111,9 @@ pipeline {
             }
         }
 
-    post {
-        always {
-            sh 'rm -rf sonar-src || true'
+       post {
+           always {
+               sh 'rm -rf sonar-src || true'
         }
     }
 }
