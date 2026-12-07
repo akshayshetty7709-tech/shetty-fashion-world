@@ -7,7 +7,7 @@ pipeline {
         HARBOR             = '13.206.82.243/shetty-fashion-world'   // Harbor project must exist
         TAG                = "${env.BUILD_NUMBER}"                  // unique tag per build; 'latest' is also pushed
         DEPLOY_HOST        = 'ubuntu@13.206.82.243'
-        DEPLOY_DIR         = '/home/ubuntu/Backend'
+        DEPLOY_DIR         = '/home/ubuntu/shetty-fashion-world'
         SERVICES           = 'api-gateway user-service product-service cart-service order-service payment-service'
     }
 
@@ -109,11 +109,11 @@ pipeline {
                 }
             }
         }
+}
         post {
            always {
                sh 'rm -rf sonar-src || true'
         }
     }
 }
-}    
-    
+   
