@@ -99,7 +99,6 @@ pipeline {
             }
         }
 
-        stage('Deploy with Docker Compose') {
 
         stage('Smoke Test') {
             steps {
@@ -111,7 +110,6 @@ pipeline {
                 }
             }
         }
-    }
 
     post {
         always {
@@ -120,3 +118,4 @@ pipeline {
     }
 }
 }
+
