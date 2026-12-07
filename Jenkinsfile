@@ -99,7 +99,6 @@ pipeline {
             }
         }
 
-
         stage('Smoke Test') {
             steps {
                 sshagent(['backend-sample-key']) {
@@ -110,12 +109,11 @@ pipeline {
                 }
             }
         }
-
-       post {
+        post {
            always {
                sh 'rm -rf sonar-src || true'
         }
     }
 }
-}
-
+}    
+    
